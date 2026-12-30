@@ -5,18 +5,20 @@ A small monitoring stack that you can start with two commands. It answers one qu
 Three agents measure the same machine, every 2, 5 and 10 seconds. A dashboard shows them side by side, so you can see which short peaks the slow agent misses,
 and how many values the fast one costs.
 
-![Two short peaks of CPU use, seen by three agents](docs/cpu-peak.png)
+![Three short peaks of CPU use, seen by three agents](docs/cpu-peak.png)
 
-The picture shows the same work two times: all processor cores busy for three seconds.
+The picture shows the same work three times: all processor cores busy for three seconds. In the empty part, the stack was stopped.
 
-| Agent | First time | Second time | Values it stores per minute |
-|---|---|---|---|
-| Every 2 seconds | 100% | 98% | 30 |
-| Every 5 seconds | 37% | 60% | 12 |
-| Every 10 seconds | 30% | 30% | 6 |
+| Agent | First time | Second time | Third time | Values it stores per minute |
+|---|---|---|---|---|
+| Every 2 seconds | 100% | 98% | 78% | 30 |
+| Every 5 seconds | 37% | 60% | 49% | 12 |
+| Every 10 seconds | 30% | 30% | 30% | 6 |
 
-Nobody measured wrong. Telegraf stores the average since its last measurement, so a short peak gets lower when the interval gets longer. The agent in the middle
-even gives two answers for the same work: the first time, the work fell into two of its measurements.
+No agent measured wrong. Telegraf stores the average since its last measurement, and 3 busy seconds out of 10 are 30%. But the slow agent can't tell "3 seconds
+at 100%" from "10 seconds at 30%".
+
+The faster agents come closer, but they give a different answer each time. It depends on where the work falls between two of their measurements.
 
 ```mermaid
 flowchart LR
@@ -87,6 +89,17 @@ docker compose down
 
 The values stay. With `docker compose down --volumes` they are deleted too. Do that also when you want new passwords: the databases read them only at their
 first start.
+
+## Update
+
+A new main version of PostgreSQL can't read the data of the old one, so the container `postgres` stops with an error, and Grafana doesn't start. The data here
+is only a small demo table. Delete it, and the next start creates it again:
+
+```bash
+docker compose down
+docker volume rm telegraf-influxdb-grafana_postgres-data
+docker compose up -d
+```
 
 ## Not for production
 
