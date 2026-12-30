@@ -34,11 +34,13 @@ docker compose up -d
 grep GRAFANA_PASSWORD .env
 ```
 
-The first values arrive after a few seconds. To see a difference between the agents, give the machine some short work:
+The first values arrive after a few seconds. To see a difference between the agents, keep all processor cores busy for three seconds:
 
 ```bash
-docker compose exec telegraf-2s timeout 3 sha256sum /dev/zero
+scripts/make-peak.sh
 ```
+
+Now look at **CPU in use** on the dashboard **System**: the fast agent shows a high peak, and the slow one shows a much lower one.
 
 ## What you see
 
@@ -58,6 +60,7 @@ With Docker Desktop on a Mac or on Windows, the numbers belong to the virtual ma
 | `telegraf/system.conf`, `telegraf/postgres.conf` | What an agent measures |
 | `grafana/provisioning` | The two data sources and the place of the dashboards, so you don't click anything together |
 | `grafana/dashboards` | The dashboards as files. A change in the browser is lost unless you export it to these files |
+| `scripts/make-peak.sh` | Keeps all processor cores busy for three seconds |
 | `scripts/check.sh` | Checks that each agent delivers values and that Grafana can read them. GitHub runs it for each change |
 
 To add an agent, copy the service `telegraf-5s` in `compose.yaml` and give it another `hostname` and interval.

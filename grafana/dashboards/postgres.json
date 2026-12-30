@@ -10,7 +10,7 @@
   "editable": true,
   "refresh": "5s",
   "time": {
-    "from": "now-15m",
+    "from": "now-5m",
     "to": "now"
   },
   "panels": [
@@ -38,7 +38,8 @@
             "drawStyle": "line",
             "lineWidth": 2,
             "fillOpacity": 8,
-            "showPoints": "never"
+            "showPoints": "never",
+            "insertNulls": 30000
           }
         },
         "overrides": []
@@ -89,7 +90,8 @@
             "drawStyle": "line",
             "lineWidth": 2,
             "fillOpacity": 8,
-            "showPoints": "never"
+            "showPoints": "never",
+            "insertNulls": 30000
           }
         },
         "overrides": []
@@ -140,7 +142,8 @@
             "drawStyle": "line",
             "lineWidth": 2,
             "fillOpacity": 8,
-            "showPoints": "never"
+            "showPoints": "never",
+            "insertNulls": 30000
           }
         },
         "overrides": []
@@ -191,7 +194,8 @@
             "drawStyle": "line",
             "lineWidth": 2,
             "fillOpacity": 8,
-            "showPoints": "never"
+            "showPoints": "never",
+            "insertNulls": 30000
           },
           "max": 100
         },

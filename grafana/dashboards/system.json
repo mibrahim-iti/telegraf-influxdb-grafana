@@ -10,7 +10,7 @@
   "editable": true,
   "refresh": "5s",
   "time": {
-    "from": "now-15m",
+    "from": "now-5m",
     "to": "now"
   },
   "panels": [
@@ -38,7 +38,8 @@
             "drawStyle": "line",
             "lineWidth": 2,
             "fillOpacity": 8,
-            "showPoints": "never"
+            "showPoints": "never",
+            "insertNulls": 30000
           },
           "max": 100
         },
@@ -90,7 +91,8 @@
             "drawStyle": "line",
             "lineWidth": 2,
             "fillOpacity": 8,
-            "showPoints": "never"
+            "showPoints": "never",
+            "insertNulls": 30000
           },
           "max": 100
         },
@@ -142,7 +144,8 @@
             "drawStyle": "line",
             "lineWidth": 2,
             "fillOpacity": 8,
-            "showPoints": "never"
+            "showPoints": "never",
+            "insertNulls": 30000
           }
         },
         "overrides": []
@@ -193,7 +196,8 @@
             "drawStyle": "line",
             "lineWidth": 2,
             "fillOpacity": 8,
-            "showPoints": "never"
+            "showPoints": "never",
+            "insertNulls": 30000
           }
         },
         "overrides": []
@@ -222,9 +226,9 @@
     },
     {
       "id": 5,
-      "type": "timeseries",
-      "title": "Values stored per minute",
-      "description": "What each interval costs: 30, 12 and 6 values per minute for one field",
+      "type": "bargauge",
+      "title": "Values stored in the last minute",
+      "description": "What each interval costs, for one single field: about 30, 12 and 6 values",
       "datasource": {
         "type": "influxdb",
         "uid": "influxdb"
@@ -239,25 +243,25 @@
         "defaults": {
           "unit": "short",
           "min": 0,
+          "max": 30,
           "displayName": "${__field.labels.host}",
-          "custom": {
-            "drawStyle": "bars",
-            "lineWidth": 2,
-            "fillOpacity": 8,
-            "showPoints": "never"
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
           }
         },
         "overrides": []
       },
       "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "none"
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "valueMode": "color",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
         }
       },
       "targets": [
@@ -267,7 +271,7 @@
             "type": "influxdb",
             "uid": "influxdb"
           },
-          "query": "from(bucket: v.defaultBucket)\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"cpu\" and r._field == \"usage_idle\" and r.cpu == \"cpu-total\")\n  |> aggregateWindow(every: 1m, fn: count, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\", \"host\"])"
+          "query": "from(bucket: v.defaultBucket)\n  |> range(start: -1m)\n  |> filter(fn: (r) => r._measurement == \"cpu\" and r._field == \"usage_idle\" and r.cpu == \"cpu-total\")\n  |> count()\n  |> map(fn: (r) => ({r with _time: now()}))\n  |> keep(columns: [\"_time\", \"_value\", \"host\"])"
         }
       ]
     }
