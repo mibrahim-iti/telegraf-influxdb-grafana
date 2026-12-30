@@ -5,6 +5,19 @@ A small monitoring stack that you can start with two commands. It answers one qu
 Three agents measure the same machine, every 2, 5 and 10 seconds. A dashboard shows them side by side, so you can see which short peaks the slow agent misses,
 and how many values the fast one costs.
 
+![Two short peaks of CPU use, seen by three agents](docs/cpu-peak.png)
+
+The picture shows the same work two times: all processor cores busy for three seconds.
+
+| Agent | First time | Second time | Values it stores per minute |
+|---|---|---|---|
+| Every 2 seconds | 100% | 98% | 30 |
+| Every 5 seconds | 37% | 60% | 12 |
+| Every 10 seconds | 30% | 30% | 6 |
+
+Nobody measured wrong. Telegraf stores the average since its last measurement, so a short peak gets lower when the interval gets longer. The agent in the middle
+even gives two answers for the same work: the first time, the work fell into two of its measurements.
+
 ```mermaid
 flowchart LR
   subgraph agents [Telegraf]
@@ -60,6 +73,7 @@ With Docker Desktop on a Mac or on Windows, the numbers belong to the virtual ma
 | `telegraf/system.conf`, `telegraf/postgres.conf` | What an agent measures |
 | `grafana/provisioning` | The two data sources and the place of the dashboards, so you don't click anything together |
 | `grafana/dashboards` | The dashboards as files. A change in the browser is lost unless you export it to these files |
+| `docs` | The picture above |
 | `scripts/make-peak.sh` | Keeps all processor cores busy for three seconds |
 | `scripts/check.sh` | Checks that each agent delivers values and that Grafana can read them. GitHub runs it for each change |
 
