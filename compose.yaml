@@ -1,0 +1,126 @@
+name: telegraf-influxdb-grafana
+
+x-telegraf: &telegraf
+  image: telegraf:1.41.0
+  command: ["telegraf", "--config", "/etc/telegraf/telegraf.conf", "--config", "/etc/telegraf/inputs.conf"]
+  restart: unless-stopped
+  volumes:
+    - ./telegraf/telegraf.conf:/etc/telegraf/telegraf.conf:ro
+    - ./telegraf/system.conf:/etc/telegraf/inputs.conf:ro
+  depends_on: &after-influxdb
+    influxdb:
+      condition: service_healthy
+
+x-telegraf-environment: &telegraf-environment
+  INFLUXDB_ORG: ${INFLUXDB_ORG:?Run scripts/setup.sh first}
+  INFLUXDB_BUCKET: ${INFLUXDB_BUCKET:?Run scripts/setup.sh first}
+  INFLUXDB_TOKEN: ${INFLUXDB_TOKEN:?Run scripts/setup.sh first}
+
+services:
+  influxdb:
+    image: influxdb:2.10.3
+    restart: unless-stopped
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: admin
+      DOCKER_INFLUXDB_INIT_PASSWORD: ${INFLUXDB_PASSWORD:?Run scripts/setup.sh first}
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: ${INFLUXDB_TOKEN:?Run scripts/setup.sh first}
+      DOCKER_INFLUXDB_INIT_ORG: ${INFLUXDB_ORG:?Run scripts/setup.sh first}
+      DOCKER_INFLUXDB_INIT_BUCKET: ${INFLUXDB_BUCKET:?Run scripts/setup.sh first}
+      DOCKER_INFLUXDB_INIT_RETENTION: ${INFLUXDB_RETENTION:-7d}
+    ports:
+      - "127.0.0.1:${INFLUXDB_PORT:-8086}:8086"
+    volumes:
+      - influxdb-data:/var/lib/influxdb2
+      - influxdb-config:/etc/influxdb2
+    healthcheck:
+      test: ["CMD", "influx", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Three agents that measure the same machine, each with its own interval
+  telegraf-2s:
+    <<: *telegraf
+    hostname: agent-2s
+    environment:
+      <<: *telegraf-environment
+      TELEGRAF_INTERVAL: 2s
+
+  telegraf-5s:
+    <<: *telegraf
+    hostname: agent-5s
+    environment:
+      <<: *telegraf-environment
+      TELEGRAF_INTERVAL: 5s
+
+  telegraf-10s:
+    <<: *telegraf
+    hostname: agent-10s
+    environment:
+      <<: *telegraf-environment
+      TELEGRAF_INTERVAL: 10s
+
+  # A fourth agent that measures the database
+  telegraf-postgres:
+    <<: *telegraf
+    hostname: agent-postgres
+    environment:
+      <<: *telegraf-environment
+      TELEGRAF_INTERVAL: 10s
+      POSTGRES_DB: ${POSTGRES_DB:-demo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run scripts/setup.sh first}
+    volumes:
+      - ./telegraf/telegraf.conf:/etc/telegraf/telegraf.conf:ro
+      - ./telegraf/postgres.conf:/etc/telegraf/inputs.conf:ro
+    depends_on:
+      <<: *after-influxdb
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:18.7
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-demo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run scripts/setup.sh first}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      # The address matters: during the first setup, the database answers only on its socket
+      test: ["CMD", "pg_isready", "--host", "127.0.0.1", "--username", "postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  grafana:
+    image: grafana/grafana:13.4.1
+    restart: unless-stopped
+    environment:
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?Run scripts/setup.sh first}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      INFLUXDB_ORG: ${INFLUXDB_ORG:?Run scripts/setup.sh first}
+      INFLUXDB_BUCKET: ${INFLUXDB_BUCKET:?Run scripts/setup.sh first}
+      INFLUXDB_TOKEN: ${INFLUXDB_TOKEN:?Run scripts/setup.sh first}
+      POSTGRES_DB: ${POSTGRES_DB:-demo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run scripts/setup.sh first}
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/etc/grafana/dashboards:ro
+    depends_on:
+      influxdb:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+
+volumes:
+  grafana-data:
+  influxdb-config:
+  influxdb-data:
+  postgres-data:

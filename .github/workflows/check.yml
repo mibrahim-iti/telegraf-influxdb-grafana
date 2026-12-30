@@ -1,0 +1,27 @@
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Create the passwords
+        run: scripts/setup.sh
+      - name: Start everything
+        run: docker compose up --detach --wait --wait-timeout 240
+      - name: Check that the values arrive
+        run: scripts/check.sh
+      - name: Show the logs
+        if: failure()
+        run: docker compose logs --tail 60
